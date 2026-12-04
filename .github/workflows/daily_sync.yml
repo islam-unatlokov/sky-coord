@@ -3,7 +3,7 @@ name: Sync Assets from GitVerse
 on:
   schedule:
     - cron: '15 2 * * *'   # daily at 02:15 UTC
-  workflow_dispatch:        # manual trigger
+  workflow_dispatch:
 
 jobs:
   sync:
@@ -22,20 +22,27 @@ jobs:
           cd /tmp/gv
           git sparse-checkout set scripts js-astronomy-engine js-erfa
           cd -
-      
-          cp /tmp/gv/scripts/update_iers.py            update_iers.py
-          cp /tmp/gv/js-astronomy-engine/equatorial-astronomy-engine.js  equatorial-astronomy-engine.js
-          cp /tmp/gv/js-erfa/equatorial-erfa.js        equatorial-erfa.js
-          cp /tmp/gv/js-erfa/erfa.js                   erfa.js
-          cp /tmp/gv/js-erfa/erfa.wasm                 erfa.wasm
-      
+
+          cp /tmp/gv/scripts/update_iers.py update_iers.py
+          cp /tmp/gv/js-astronomy-engine/equatorial-astronomy-engine.js equatorial-astronomy-engine.js
+          cp /tmp/gv/js-erfa/equatorial-erfa.js equatorial-erfa.js
+          cp /tmp/gv/js-erfa/erfa.js erfa.js
+          cp /tmp/gv/js-erfa/erfa.wasm erfa.wasm
+
           rm -rf /tmp/gv
+
+      - name: Generate IERS data
+        run: |
+          # Скрипт на GitVerse пишет в ./scripts/ — перенаправляем в корень
+          sed -i 's|\./scripts/||g' update_iers.py
+          python update_iers.py
 
       - name: Commit, Push, and Purge CDN Cache
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add iers.js equatorial-astronomy-engine.js equatorial-erfa.js erfa.js erfa.wasm
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update_iers.py iers.json iers.js iers.dat \
+                  equatorial-astronomy-engine.js equatorial-erfa.js erfa.js erfa.wasm
 
           if git diff --staged --quiet; then
             echo "No changes detected."
@@ -56,7 +63,6 @@ jobs:
             success=false
             for attempt in 1 2 3; do
               response=$(curl -f -s "$url")
-              # ✅ FIXED: allow optional spaces around the colon in "status": "finished"
               if echo "$response" | grep -q '"status": *"finished"'; then
                 echo "Purge succeeded for $file"
                 success=true
@@ -70,7 +76,6 @@ jobs:
               echo "ERROR: Purge failed for $file"
               exit 1
             fi
-            # Small delay between files to respect jsDelivr throttling
             sleep 2
           done
 
@@ -83,14 +88,11 @@ jobs:
               if [ "$local_hash" = "$cdn_hash" ]; then
                 echo "CDN matches for $file"
                 break
-              else
-                echo "CDN not yet updated for $file, waiting 5s..."
-                sleep 5
               fi
+              echo "CDN not yet updated for $file, waiting 5s..."
+              sleep 5
             done
             if [ "$local_hash" != "$cdn_hash" ]; then
               echo "WARNING: CDN still not updated for $file after verification"
-              # You can choose to fail here or just warn
-              # exit 1
             fi
           done
