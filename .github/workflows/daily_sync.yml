@@ -17,11 +17,25 @@ jobs:
 
       - name: Download latest assets from GitVerse
         run: |
-          curl -fL "https://bno-inr-ras.gitverse.site/sky-coord-transforms/scripts/update_iers.py" -o update_iers.py
-          curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-astronomy-engine%2Fequatorial-astronomy-engine.js" -o equatorial-astronomy-engine.js
-          curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Fequatorial-erfa.js" -o equatorial-erfa.js
-          curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.js" -o erfa.js
-          curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.wasm" -o erfa.wasm
+          download() {
+            local url="$1" out="$2" attempt=1 max=5
+            while [ $attempt -le $max ]; do
+              if curl -fL --retry 0 "$url" -o "$out"; then
+                echo "✓ $out"
+                return 0
+              fi
+              echo "Attempt $attempt/$max failed for $out, waiting $((attempt*10))s..."
+              sleep $((attempt * 10))   # 10, 20, 30, 40 s
+              attempt=$((attempt + 1))
+            done
+            echo "✗ Failed to download $out"; return 1
+          }
+      
+          download "https://bno-inr-ras.gitverse.site/sky-coord-transforms/scripts/update_iers.py" "update_iers.py"
+          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-astronomy-engine%2Fequatorial-astronomy-engine.js" "equatorial-astronomy-engine.js"
+          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Fequatorial-erfa.js" "equatorial-erfa.js"
+          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.js" "erfa.js"
+          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.wasm" "erfa.wasm"
 
       - name: Commit, Push, and Purge CDN Cache
         run: |
