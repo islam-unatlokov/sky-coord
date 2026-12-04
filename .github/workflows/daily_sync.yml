@@ -1,16 +1,20 @@
-name: Sync Assets from GitVerse
+name: Sync, Generate, and Publish IERS Data
 
 on:
   schedule:
     - cron: '15 2 * * *'   # daily at 02:15 UTC
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: iers-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,8 +36,7 @@ jobs:
           rm -rf /tmp/gv
 
       - name: Generate IERS data
-        run: |
-          python update_iers.py
+        run: python update_iers.py
 
       - name: Commit, Push, and Purge CDN Cache
         run: |
@@ -48,6 +51,7 @@ jobs:
           fi
 
           git commit -m "chore: daily update of astronomical assets [$(date +'%Y-%m-%d')]"
+          git pull --rebase origin main
           git push
 
           FILES=("iers.js" "equatorial-astronomy-engine.js" "equatorial-erfa.js" "erfa.js" "erfa.wasm")
