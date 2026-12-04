@@ -15,27 +15,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download latest assets from GitVerse
+      - name: Sync assets from GitVerse
         run: |
-          download() {
-            local url="$1" out="$2" attempt=1 max=5
-            while [ $attempt -le $max ]; do
-              if curl -fL --retry 0 "$url" -o "$out"; then
-                echo "✓ $out"
-                return 0
-              fi
-              echo "Attempt $attempt/$max failed for $out, waiting $((attempt*10))s..."
-              sleep $((attempt * 10))   # 10, 20, 30, 40 s
-              attempt=$((attempt + 1))
-            done
-            echo "✗ Failed to download $out"; return 1
-          }
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://gitverse.ru/bno-inr-ras/sky-coord-transforms.git /tmp/gv
+          cd /tmp/gv
+          git sparse-checkout set scripts js-astronomy-engine js-erfa
+          cd -
       
-          download "https://bno-inr-ras.gitverse.site/sky-coord-transforms/scripts/update_iers.py" "update_iers.py"
-          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-astronomy-engine%2Fequatorial-astronomy-engine.js" "equatorial-astronomy-engine.js"
-          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Fequatorial-erfa.js" "equatorial-erfa.js"
-          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.js" "erfa.js"
-          download "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.wasm" "erfa.wasm"
+          cp /tmp/gv/scripts/update_iers.py            update_iers.py
+          cp /tmp/gv/js-astronomy-engine/equatorial-astronomy-engine.js  equatorial-astronomy-engine.js
+          cp /tmp/gv/js-erfa/equatorial-erfa.js        equatorial-erfa.js
+          cp /tmp/gv/js-erfa/erfa.js                   erfa.js
+          cp /tmp/gv/js-erfa/erfa.wasm                 erfa.wasm
+      
+          rm -rf /tmp/gv
 
       - name: Commit, Push, and Purge CDN Cache
         run: |
