@@ -33,8 +33,6 @@ jobs:
 
       - name: Generate IERS data
         run: |
-          # Скрипт на GitVerse пишет в ./scripts/ — перенаправляем в корень
-          sed -i 's|\./scripts/||g' update_iers.py
           python update_iers.py
 
       - name: Commit, Push, and Purge CDN Cache
