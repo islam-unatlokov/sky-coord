@@ -17,7 +17,7 @@ jobs:
 
       - name: Download latest assets from GitVerse
         run: |
-          curl -fL "https://bno-inr-ras.gitverse.site/sky-coord-transforms/scripts/iers.js" -o iers.js
+          curl -fL "https://bno-inr-ras.gitverse.site/sky-coord-transforms/scripts/update_iers.py" -o update_iers.py
           curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-astronomy-engine%2Fequatorial-astronomy-engine.js" -o equatorial-astronomy-engine.js
           curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Fequatorial-erfa.js" -o equatorial-erfa.js
           curl -fL "https://gitverse.ru/api/repos/bno-inr-ras/sky-coord-transforms/raw/branch/master/js-erfa%2Ferfa.js" -o erfa.js
